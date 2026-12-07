@@ -1,7 +1,7 @@
 (function () {
   const K = window.KOMMUN;
   const OPS = window.OPERATORS;
-  const WALK_FACTOR = 1.25; // straight line -> rough walking distance
+  const WALK_FACTOR = 1.25; // straight line -> rough walking distance, until the real route is known
   const WALK_M_PER_MIN = 80;
   const KR_PER_WALK_MIN = 2; // used for "best balance"
   const MAX_RESULTS = 10;
@@ -25,7 +25,8 @@
   K.streets.forEach((s) => {
     const zone = K.zones[s.code];
     places.push({
-      type: "street", name: s.street, sub: zone.name + " · områdeskod " + s.code, lines: s.lines,
+      type: "street", name: s.street, sub: zone.name + " · områdeskod " + s.code, lines: s.lines, code: s.code,
+      area: zone.name.replace(/^Område - /, "område ").replace(/^Besöksparkering - /, "besöksparkering "),
       tariff: zone, priceText: zone.text, limit: s.limit, note: s.note, spaces: s.spaces, operator: "kommun",
       assumed: zone.assumedAllDays,
     });
@@ -70,6 +71,8 @@
       sourceLabel: "Se på OpenStreetMap", osm: true,
     });
   });
+
+  places.forEach((p, i) => { p.id = i; });
 
   // OSM maxstay like "2 hours", "90 min", "3h", "1 day" -> minutes
   function parseMaxstay(v) {
@@ -154,6 +157,63 @@
 
   let dest = null;
   let sortMode = "balance";
+
+  // Real walking distances (so the river, railway and fenced areas count), from the OSRM foot router
+  // that FOSSGIS runs for OpenStreetMap. Until it answers, or if it fails, the straight-line estimate is used.
+  const ROUTER = "https://routing.openstreetmap.de/routed-foot/table/v1/foot/";
+  const ROUTE_BATCH = 150;
+  let walkRoutes = new Map(); // place id -> { m, point } (null = no route found), for the current destination
+  let routing = new Set(); // place ids asked for and not answered yet
+
+  // Points to try for a place. A street is tried at a few spread-out points, because the end that's
+  // nearest in a straight line can be on the wrong side of the river.
+  function routePoints(p, here) {
+    if (p.point) return [p.point];
+    const chosen = [];
+    p.lines.flat().map((pt) => ({ pt, d: distM(pt, here) })).sort((a, b) => a.d - b.d).forEach(({ pt }) => {
+      if (chosen.length < 5 && chosen.every((c) => distM(c, pt) > 80)) chosen.push(pt);
+    });
+    return chosen;
+  }
+
+  function fetchRoutes(ids) {
+    const forDest = dest;
+    const here = [forDest.lat, forDest.lon];
+    ids.forEach((id) => routing.add(id));
+    // Batches of about ROUTE_BATCH points, keeping each place's points together
+    const batches = [[]];
+    ids.forEach((id) => {
+      let b = batches[batches.length - 1];
+      if (b.length >= ROUTE_BATCH) batches.push((b = []));
+      routePoints(places[id], here).forEach((point) => b.push({ id, point }));
+    });
+    batches.filter((b) => b.length).forEach((batch) => {
+      const coords = [here, ...batch.map((e) => e.point)].map(([lat, lon]) => lon.toFixed(5) + "," + lat.toFixed(5)).join(";");
+      fetch(ROUTER + coords + "?sources=0&annotations=distance")
+        .then((res) => res.json())
+        .then((r) => {
+          if (dest !== forDest) return;
+          // The router snaps both ends to the nearest path; add those short legs back on
+          const snap = (w) => (w && w.distance) || 0;
+          batch.forEach(({ id, point }, k) => {
+            const d = r.distances && r.distances[0][k + 1];
+            if (d == null) return;
+            const m = d + snap(r.sources && r.sources[0]) + snap(r.destinations && r.destinations[k + 1]);
+            const best = walkRoutes.get(id);
+            if (!best || m < best.m) walkRoutes.set(id, { m, point });
+          });
+        })
+        .catch(() => {}) // keep the estimate
+        .finally(() => {
+          if (dest !== forDest) return;
+          batch.forEach(({ id }) => {
+            routing.delete(id);
+            if (!walkRoutes.has(id)) walkRoutes.set(id, null); // don't ask again
+          });
+          render();
+        });
+    });
+  }
 
   // "tors 8 okt · 14:30–16:30 · max 600 m", shown on the folded settings
   function updateSummary() {
@@ -396,6 +456,8 @@
 
   function setDest(lat, lon, label, shareName) {
     dest = { lat, lon, label };
+    walkRoutes = new Map();
+    routing = new Set();
     $("q").value = label;
     $("suggestions").style.display = "none";
     document.body.classList.add("has-dest");
@@ -418,9 +480,14 @@
     const here = [dest.lat, dest.lon];
     const ok = [];
     const excluded = [];
+    const unrouted = [];
     places.forEach((p) => {
-      const near = nearestPoint(p, here);
-      const walkM = near.d * WALK_FACTOR;
+      let near = nearestPoint(p, here);
+      if (near.d > maxWalk) return; // the walk is never shorter than the straight line
+      if (!walkRoutes.has(p.id) && !routing.has(p.id)) unrouted.push(p.id);
+      const route = walkRoutes.get(p.id);
+      if (route) near = { point: route.point, d: distM(route.point, here) };
+      const walkM = route ? route.m : near.d * WALK_FACTOR;
       if (walkM > maxWalk) return;
       const r = Tariff.calculate(p.tariff, start, minutes, p.limit);
       if (!r.allowed) { excluded.push({ name: p.name, reason: r.reasons[0], walkM }); return; }
@@ -432,6 +499,7 @@
       const cost = p.unknownPrice ? null : r.cost;
       ok.push({ ...p, near, walkM, walkMin: Math.max(1, Math.round(walkM / WALK_M_PER_MIN)), cost, warnings });
     });
+    if (unrouted.length) fetchRoutes(unrouted);
     return { ok, excluded, start, minutes };
   }
 
@@ -452,11 +520,27 @@
       cheapest: (a, b) => price(a) - price(b) || a.walkM - b.walkM,
       nearest: (a, b) => a.walkM - b.walkM || price(a) - price(b),
     }[sortMode];
-    // The kommun often has two zones on one street (e.g. "Område D" and visitor parking): show it once
+    // The kommun often has two zones on one street (e.g. "Område D" and visitor parking): show it once.
+    // Car parks are separate places even when they share a name (most OSM ones are just "Parkering").
     const seen = new Set();
-    return list.slice().sort(by)
-      .filter((p) => { const k = p.type + p.name + p.cost; return !seen.has(k) && seen.add(k); })
-      .slice(0, MAX_RESULTS);
+    const sorted = list.slice().sort(by)
+      .filter((p) => { const k = p.type + p.name + p.cost + (p.point || ""); return !seen.has(k) && seen.add(k); });
+    // Streets in the same zone at the same price share one card, so ten near-identical streets
+    // don't crowd out everything else. The best one leads; the rest are listed under it.
+    const groups = new Map();
+    const grouped = [];
+    sorted.forEach((p) => {
+      if (p.type !== "street" && p.type !== "free") return grouped.push(p);
+      const k = p.type + (p.code || "") + p.cost;
+      if (groups.has(k)) return groups.get(k).more.push(p);
+      const card = { ...p, more: [] };
+      groups.set(k, card);
+      grouped.push(card);
+    });
+    if (sortMode === "nearest") return grouped.slice(0, MAX_RESULTS);
+    // Unknown prices sort last, so keep a few spots for the nearest of them or they never show
+    const unknown = grouped.filter((p) => p.cost == null).sort((a, b) => a.walkM - b.walkM).slice(0, 3);
+    return [...grouped.filter((p) => p.cost != null).slice(0, MAX_RESULTS - unknown.length), ...unknown];
   }
 
   function render() {
@@ -468,6 +552,7 @@
       <button data-sort="balance" title="Pris + ${KR_PER_WALK_MIN} kr per gångminut">Bäst totalt</button>
       <button data-sort="cheapest">Billigast</button>
       <button data-sort="nearest">Närmast</button></div>`;
+    if (routing.size) html += `<p class="muted">Räknar ut gångvägar…</p>`;
     // Explain hidden places (e.g. 30-minute streets when you stay 2 hours) instead of a bare "nothing found"
     const nearestHidden = excluded.slice().sort((a, b) => a.walkM - b.walkM)[0];
     const hiddenText = excluded.length
@@ -490,10 +575,13 @@
           <span class="type" style="color:${t.color}"><span style="color:var(--muted)">${t.label}</span></span>
           <span>🚶 ${p.walkMin} min · ${Math.round(p.walkM / 10) * 10} m</span>
           ${p.limit ? `<span>⏱ ${esc(p.limit.text)}</span>` : ""}
+          ${p.more && p.more.length ? `<span>+${p.more.length} ${p.more.length > 1 ? "gator" : "gata"} till</span>` : ""}
         </div>
         ${p.warnings.map((w) => `<div class="warn">⚠ ${esc(w)}</div>`).join("")}
         <div class="details">
           <p><b>Pris:</b> ${esc(p.priceText)}</p>
+          ${p.more && p.more.length ? `<p><b>Samma pris ${p.type === "free" ? "i närheten" : "i " + esc(p.area)}:</b> ` +
+            p.more.map((q) => `${esc(q.name)} (${q.walkMin} min)`).join(", ") + "</p>" : ""}
           ${apps.length ? `<p class="apps"><b>Betala med:</b> ${apps.map((a) => `<span class="app-tag">${esc(a)}</span>`).join("")}</p>` : ""}
           ${p.note ? `<p><b>Obs:</b> ${esc(p.note)}</p>` : ""}
           ${p.spaces ? `<p><b>Platser:</b> ca ${p.spaces}</p>` : ""}
@@ -585,11 +673,11 @@
   function drawMap(list) {
     layer.clearLayers();
     markers.length = 0;
-    L.circle([dest.lat, dest.lon], { radius: +$("walk").value / WALK_FACTOR, color: "#888", weight: 1, fill: false, dashArray: "4 4" }).addTo(layer);
     L.marker([dest.lat, dest.lon], { title: dest.label }).addTo(layer).bindPopup(esc(dest.label));
     list.forEach((p, i) => {
       const hex = TYPES[p.type].hex;
       (p.lines || []).forEach((line) => L.polyline(line, { color: hex, weight: 5, opacity: 0.7 }).addTo(layer));
+      (p.more || []).forEach((q) => q.lines.forEach((line) => L.polyline(line, { color: hex, weight: 4, opacity: 0.3 }).addTo(layer)));
       const icon = L.divIcon({
         className: "",
         html: `<div class="num" style="background:${hex};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)">${i + 1}</div>`,

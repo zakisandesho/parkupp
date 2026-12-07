@@ -21,6 +21,9 @@ with the total price and which app to pay with.
   (komoot) adds anything else when it answers, with Nominatim as a fallback when you press Enter.
   Map tiles are from OpenStreetMap.
 - **Other car parks** come from OpenStreetMap (`data/osm.js`), shown with a "check the sign" warning.
+- **Walking distances** are real foot routes from the FOSSGIS OSRM router (routing.openstreetmap.de), so
+  the river, the railway and fenced areas count. Until it answers, or if it fails, the app uses the
+  straight line × 1.25.
 
 Prices are estimates. Always check the sign on site.
 
