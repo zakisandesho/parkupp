@@ -2,7 +2,7 @@ name: Refresh parking data
 
 on:
   schedule:
-    - cron: "0 4 1 * *" # 04:00 UTC on the 1st of every month
+    - cron: "0 4 * * 1" # 04:00 UTC every Monday
   workflow_dispatch: {} # also allow running it by hand from the Actions tab
 
 permissions:
