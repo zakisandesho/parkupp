@@ -26,6 +26,29 @@ LAYERS = {
 }
 
 
+FAILED = []  # sources that couldn't be updated this run
+
+
+def failed(source, err):
+    """Note a source that failed. The others still update; the run exits with an error at the end."""
+    print(f"::warning::{source} failed: {err}; keeping the previous file")
+    FAILED.append(source)
+
+
+def fetch(url, timeout=60, tries=3):
+    """GET url, retrying a couple of times: the kommun's servers sometimes stall for a minute."""
+    for attempt in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "ParkUpp data build"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception as e:
+            if attempt == tries - 1:
+                raise
+            print(f"GET {url} failed ({e}); retrying")
+            time.sleep(15 * (attempt + 1))
+
+
 def download():
     for name, layer in LAYERS.items():
         for suffix, query in [
@@ -36,8 +59,7 @@ def download():
                 continue
             url = BASE + "/" + layer + query
             print("GET", url)
-            with urllib.request.urlopen(url, timeout=60) as r:
-                (HERE / (name + suffix)).write_bytes(r.read())
+            (HERE / (name + suffix)).write_bytes(fetch(url))
 
 
 def coded_values(meta_file):
@@ -203,7 +225,19 @@ def group_segments(features, cv, code_key):
 
 
 def main():
-    if "--offline" not in sys.argv:
+    offline = "--offline" in sys.argv
+    for source, build in [("Kommun parking", build_kommun), ("OSM car parks", build_osm), ("Addresses", build_addresses),
+                          ("1177 clinics", build_clinics), ("OSM places", build_places)]:
+        try:
+            build(offline)
+        except Exception as e:
+            failed(source, e)
+    if FAILED:
+        sys.exit(f"Not updated: {', '.join(FAILED)}")
+
+
+def build_kommun(offline=False):
+    if not offline:
         download()
 
     zones_fc = json.loads((HERE / "zones.geojson").read_text())
@@ -254,11 +288,6 @@ def main():
     print(f"zones={len(zones)} streets={len(streets)} lots={len(lots)} free={len(free)} "
           f"size={len(js) // 1024} KB")
 
-    build_osm(offline="--offline" in sys.argv)
-    build_addresses(offline="--offline" in sys.argv)
-    build_clinics(offline="--offline" in sys.argv)
-    build_places(offline="--offline" in sys.argv)
-
 
 # ---------- OpenStreetMap car parks (fallback for places the kommun data doesn't cover) ----------
 
@@ -288,7 +317,7 @@ def overpass(query, raw_file):
 def build_osm(offline=False):
     raw_file = HERE / "osm_raw.json"
     if not offline and not overpass(OSM_QUERY, raw_file):
-        print("Giving up on OSM; keeping the previous osm.js")
+        failed("OSM car parks", "every Overpass server failed")
         return
     elements = json.loads(raw_file.read_text())["elements"]
     out = []
@@ -323,14 +352,15 @@ HOUSE_NUMBER = re.compile(r"^(.*?)\s+(\d+(?:\s*[A-Za-zÅÄÖåäö]{1,2})?)$")
 def build_addresses(offline=False):
     raw_file = HERE / "addresses.geojson"
     if not offline:
+        s, w, n, e = ADDRESS_BBOX
         features = []
-        while True:  # the server returns at most 2000 per request
+        while True:  # paged: the server returns at most 1000 per request, sometimes a few less
             url = (ADDRESS_LAYER + "?where=1%3D1&outFields=Name,PostCity&outSR=4326&orderByFields=OBJECTID"
-                   f"&resultOffset={len(features)}&resultRecordCount=2000&f=geojson")
-            with urllib.request.urlopen(url, timeout=60) as r:
-                page = json.load(r)["features"]
-            features += page
-            if len(page) < 1000:
+                   f"&geometry={w},{s},{e},{n}&geometryType=esriGeometryEnvelope&inSR=4326&spatialRel=esriSpatialRelIntersects"
+                   f"&resultOffset={len(features)}&resultRecordCount=1000&f=geojson")
+            body = json.loads(fetch(url))
+            features += body["features"]
+            if not body["features"] or not (body.get("properties") or {}).get("exceededTransferLimit"):
                 break
         raw_file.write_text(json.dumps({"type": "FeatureCollection", "features": features}))
     s, w, n, e = ADDRESS_BBOX
@@ -373,16 +403,14 @@ def build_clinics(offline=False):
         units = []
         try:
             for page in range(1, 6):
-                req = urllib.request.Request(CLINICS_URL.format(page=page), headers={"User-Agent": "ParkUpp data build"})
-                with urllib.request.urlopen(req, timeout=120) as r:
-                    html = r.read().decode()
+                html = fetch(CLINICS_URL.format(page=page), timeout=120).decode()
                 start = html.index('"SearchHits":[') + len('"SearchHits":')
                 hits = json.JSONDecoder().raw_decode(html[start:])[0]  # the results are JSON inside the page
                 units += hits
                 if not any(inside(u) for u in hits):
                     break
-        except Exception as ex:  # page layout changed or 1177 is down
-            print(f"1177 download failed: {ex}; keeping the previous clinics.js")
+        except Exception as ex:
+            failed("1177 clinics", ex)  # page layout changed or 1177 is down
             return
         raw_file.write_text(json.dumps(units, ensure_ascii=False))
     out = []
@@ -428,7 +456,7 @@ PLACE_KINDS = {
 def build_places(offline=False):
     raw_file = HERE / "places_raw.json"
     if not offline and not overpass(PLACES_QUERY, raw_file):
-        print("Giving up on places; keeping the previous places.js")
+        failed("OSM places", "every Overpass server failed")
         return
     out, seen = [], []
     for e in json.loads(raw_file.read_text())["elements"]:
