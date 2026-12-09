@@ -3,6 +3,9 @@
 Usage:  python3 build_data.py           (download fresh data, then build)
         python3 build_data.py --offline (build from the .geojson files already here)
 
+The GitHub Action also passes --skip-fresh (skip sources already refreshed today, so an hourly retry only
+redoes what failed) and, on every attempt but the last, --retry-later (a failed source isn't an error yet).
+
 Sources: Uppsala kommun's parking map and address register (ArcGIS FeatureServers, public, no key),
 plus OpenStreetMap car parks via Overpass, and clinics from 1177 Hitta vård.
 The server only allows browser requests from uppsala.se, so we snapshot it here.
@@ -27,6 +30,7 @@ LAYERS = {
 
 
 FAILED = []  # sources that couldn't be updated this run
+REFRESHED = Path(__file__).parent / "refreshed.json"  # source -> date it was last refreshed
 
 
 def failed(source, err):
@@ -226,13 +230,25 @@ def group_segments(features, cv, code_key):
 
 def main():
     offline = "--offline" in sys.argv
+    refreshed = json.loads(REFRESHED.read_text()) if REFRESHED.exists() else {}
+    today = date.today().isoformat()
     for source, build in [("Kommun parking", build_kommun), ("OSM car parks", build_osm), ("Addresses", build_addresses),
                           ("1177 clinics", build_clinics), ("OSM places", build_places)]:
+        if "--skip-fresh" in sys.argv and refreshed.get(source) == today:
+            print(f"{source}: already refreshed today")
+            continue
+        failures = len(FAILED)
         try:
             build(offline)
         except Exception as e:
             failed(source, e)
-    if FAILED:
+        if not offline and len(FAILED) == failures:
+            refreshed[source] = today
+    if not offline:
+        REFRESHED.write_text(json.dumps(refreshed, indent=2) + "\n")
+    if FAILED and "--retry-later" in sys.argv:
+        print(f"Not updated: {', '.join(FAILED)}; the next hourly run tries again")
+    elif FAILED:
         sys.exit(f"Not updated: {', '.join(FAILED)}")
 
 
@@ -291,7 +307,10 @@ def build_kommun(offline=False):
 
 # ---------- OpenStreetMap car parks (fallback for places the kommun data doesn't cover) ----------
 
-OVERPASS_SERVERS = ["https://lz4.overpass-api.de/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"]
+# Public Overpass servers, most reliable first (checked 2026-12-08: the main overpass-api.de address often turns
+# requests away when busy, and private.coffee and kumi.systems answered with error pages)
+OVERPASS_SERVERS = ["https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://z.overpass-api.de/api/interpreter",
+                    "https://lz4.overpass-api.de/api/interpreter", "https://overpass-api.de/api/interpreter"]
 OSM_QUERY = '[out:json][timeout:90];nwr["amenity"="parking"](59.72,17.45,59.95,17.85);out center tags;'
 OSM_ACCESS_OK = {None, "yes", "public", "customers", "permissive", "destination"}
 OSM_SKIP_TYPES = {"street_side", "lane", "on_kerb", "half_on_kerb", "layby"}  # mostly covered by kommun streets
