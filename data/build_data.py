@@ -410,7 +410,7 @@ def build_addresses(offline=False):
 # ---------- Clinics from 1177 (healthcare units are often missing from OpenStreetMap) ----------
 
 # 1177's own "Hitta vård" search page, sorted by distance from central Uppsala; s=distance is what sorts it.
-# Two pages of 500 reach well past the Uppsala area, so that's two requests a month.
+# Two pages of 500 reach well past the Uppsala area, so that's two requests a week.
 CLINICS_URL = "https://www.1177.se/hitta-vard/?batchSize=500&p={page}&lat=59.8586&lng=17.6389&s=distance"
 
 
