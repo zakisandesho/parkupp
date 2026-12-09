@@ -7,7 +7,7 @@ with the total price and which app to pay with.
 
 - **Kommun street parking and car parks** come from Uppsala kommun's parking map
   (ArcGIS FeatureServer at kartportal.uppsala.se). `data/build_data.py` downloads it and writes
-  `data/kommun.js`. A GitHub Action re-runs it on the 1st of every month.
+  `data/kommun.js`. A GitHub Action re-runs it every Monday, retrying failed sources hourly up to 3 times.
 - **Private car parks** (Aimo Park, Apcoa, Region Uppsala, Smart Parkering, Gränbystaden) are entered
   by hand in `data/carparks.js`, each with a source link and a `checked` date.
 - **`tariff.js`** calculates the price for a stay, following Swedish sign rules: plain times are
@@ -15,8 +15,8 @@ with the total price and which app to pay with.
   unless stated.
 - **Destination search** looks up addresses in Uppsala kommun's address register (`data/addresses.js`,
   searched in the browser, so typos like "Krukmarkgatan" still find Krukmakargatan). Clinics and other
-  healthcare units come from a monthly snapshot of 1177 Hitta vård (`data/clinics.js`, with the hospital
-  entrance where 1177 lists one). Named places (hotels, shops, schools…) come from a monthly OpenStreetMap
+  healthcare units come from a weekly snapshot of 1177 Hitta vård (`data/clinics.js`, with the hospital
+  entrance where 1177 lists one). Named places (hotels, shops, schools…) come from a weekly OpenStreetMap
   snapshot (`data/places.js`). All of these are searched in the browser, so results show instantly; Photon
   (komoot) adds anything else when it answers, with Nominatim as a fallback when you press Enter.
   Map tiles are from OpenStreetMap.
