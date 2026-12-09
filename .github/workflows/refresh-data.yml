@@ -2,11 +2,17 @@ name: Refresh parking data
 
 on:
   schedule:
-    - cron: "0 4 * * 1" # 04:00 UTC every Monday
+    # 04:17 UTC every Monday, then up to 3 retries an hour apart for sources that failed
+    # (OpenStreetMap's Overpass servers are often busy). Off the hour, when GitHub's scheduler is less busy.
+    - cron: "17 4,5,6 * * 1"
+    - cron: "17 7 * * 1" # last try: a source that still fails turns the run red
   workflow_dispatch: {} # also allow running it by hand from the Actions tab
 
 permissions:
   contents: write
+
+# A delayed run waits for the previous one instead of both pushing at once
+concurrency: refresh-data
 
 jobs:
   refresh:
@@ -16,12 +22,15 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python3 data/build_data.py
+      # Retries skip what's already refreshed today. Only the 04–06 runs may leave a failure for later;
+      # the last run and runs started by hand report it.
+      - run: python3 data/build_data.py --skip-fresh ${{ github.event.schedule == '17 4,5,6 * * 1' && '--retry-later' || '' }}
       - name: Commit if the data changed
         if: success() || failure() # a failed source keeps its old file; still commit the ones that updated
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/kommun.js data/osm.js data/addresses.js data/clinics.js data/places.js
+          git add data/kommun.js data/osm.js data/addresses.js data/clinics.js data/places.js data/refreshed.json
           git diff --cached --quiet || git commit -m "Refresh kommun parking data"
+          git pull --rebase
           git push
