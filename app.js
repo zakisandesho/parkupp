@@ -164,6 +164,7 @@
   const ROUTE_BATCH = 150;
   let walkRoutes = new Map(); // place id -> { m, point } (null = no route found), for the current destination
   let routing = new Set(); // place ids asked for and not answered yet
+  let routeFailed = false; // the router didn't answer, so some distances are straight-line estimates
 
   // Points to try for a place. A street is tried at a few spread-out points, because the end that's
   // nearest in a straight line can be on the wrong side of the river.
@@ -203,7 +204,7 @@
             if (!best || m < best.m) walkRoutes.set(id, { m, point });
           });
         })
-        .catch(() => {}) // keep the estimate
+        .catch(() => { if (dest === forDest) routeFailed = true; }) // keep the estimate
         .finally(() => {
           if (dest !== forDest) return;
           batch.forEach(({ id }) => {
@@ -457,6 +458,7 @@
   function setDest(lat, lon, label, shareName) {
     dest = { lat, lon, label };
     walkRoutes = new Map();
+    routeFailed = false;
     routing = new Set();
     $("q").value = label;
     $("suggestions").style.display = "none";
@@ -497,7 +499,7 @@
       if (p.approx) warnings.push("Positionen på kartan är ungefärlig");
       if (p.osm) warnings.push("Uppgifter från OpenStreetMap – kontrollera skylten på plats");
       const cost = p.unknownPrice ? null : r.cost;
-      ok.push({ ...p, near, walkM, walkMin: Math.max(1, Math.round(walkM / WALK_M_PER_MIN)), cost, warnings });
+      ok.push({ ...p, near, walkM, walkMin: Math.max(1, Math.round(walkM / WALK_M_PER_MIN)), cost, warnings, estimated: !route });
     });
     if (unrouted.length) fetchRoutes(unrouted);
     return { ok, excluded, start, minutes };
@@ -553,6 +555,10 @@
       <button data-sort="cheapest">Billigast</button>
       <button data-sort="nearest">Närmast</button></div>`;
     if (routing.size) html += `<p class="muted">Räknar ut gångvägar…</p>`;
+    else if (routeFailed && list.some((p) => p.estimated)) {
+      html += `<p class="muted route-note">⚠ Kunde inte hämta gångvägar just nu. Avstånd märkta "ca" är uppskattade fågelvägen ` +
+        `och kan vara längre, t.ex. om du måste gå runt till en bro. <a href="#" id="routeRetry">Försök igen</a></p>`;
+    }
     // Explain hidden places (e.g. 30-minute streets when you stay 2 hours) instead of a bare "nothing found"
     const nearestHidden = excluded.slice().sort((a, b) => a.walkM - b.walkM)[0];
     const hiddenText = excluded.length
@@ -573,7 +579,7 @@
         <div class="cost ${p.cost === 0 ? "free" : p.cost == null ? "unknown" : ""}">${costText(p)}</div>
         <div class="meta">
           <span class="type" style="color:${t.color}"><span style="color:var(--muted)">${t.label}</span></span>
-          <span>🚶 ${p.walkMin} min · ${Math.round(p.walkM / 10) * 10} m</span>
+          <span>🚶 ${p.estimated ? "ca " : ""}${p.walkMin} min · ${Math.round(p.walkM / 10) * 10} m</span>
           ${p.limit ? `<span>⏱ ${esc(p.limit.text)}</span>` : ""}
           ${p.more && p.more.length ? `<span>+${p.more.length} ${p.more.length > 1 ? "gator" : "gata"} till</span>` : ""}
         </div>
@@ -596,6 +602,13 @@
     });
     if (list.length && excluded.length) html += `<p class="muted">Dolda: ${hiddenText}</p>`;
     el.innerHTML = html;
+    const retry = $("routeRetry");
+    if (retry) retry.onclick = (e) => {
+      e.preventDefault();
+      routeFailed = false;
+      walkRoutes.forEach((r, id) => { if (r === null) walkRoutes.delete(id); }); // ask again for the ones that failed
+      render();
+    };
     el.querySelectorAll(".tabs button").forEach((b) => {
       b.classList.toggle("active", b.dataset.sort === sortMode);
       b.onclick = () => { sortMode = b.dataset.sort; render(); };
