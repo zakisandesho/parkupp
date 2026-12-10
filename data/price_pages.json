@@ -1,0 +1,69 @@
+{
+  "https://aimopark.se/en/cities/uppsala/city-garage/": [
+    "For every started 20 min - 20 SEK",
+    "24 h - 300 SEK",
+    "1 h - 30 SEK"
+  ],
+  "https://aimopark.se/en/cities/uppsala/plus-garage/": [
+    "For every started 30 min - 35 kr",
+    "24 h - 310 SEK"
+  ],
+  "https://aimopark.se/en/cities/uppsala/p-hus-grimhild/": [
+    "For every started 15 min - 14 SEK",
+    "24 h - 240 SEK",
+    "Night (18-09) - 150 SEK",
+    "1 h - 30 SEK"
+  ],
+  "https://aimopark.se/en/cities/uppsala/stationsgatan-40-garage/": [
+    "For every started 15 min - 16 SEK",
+    "Night (19-09) - 110 SEK",
+    "24 h - 265 SEK"
+  ],
+  "https://aimopark.se/en/cities/uppsala/saluhallen/": [
+    "For every started 20 min - 23 SEK",
+    "For every started 20 min - 4 SEK"
+  ],
+  "https://www.apcoa.se/parkering-i/uppsala/": [
+    "5,00 kr per timme",
+    "30,00 kr per dygn",
+    "7,00 kr per påbörjad timme",
+    "15,00 kr per påbörjad timme",
+    "25,00 kr per timme",
+    "30,00 kr per påbörjad minuter",
+    "160,00 kr per dygn",
+    "45,00 kr per påbörjad timme",
+    "180,00 kr per dygn",
+    "12,00 kr per påbörjad timme",
+    "8,00 kr per påbörjad timme",
+    "350,00 kr",
+    "5,00 kr per påbörjad timme",
+    "10,00 kr per påbörjad timme",
+    "7,00 kr Per påbörjad timme",
+    "8,00 kr Per påbörjad timme",
+    "14,00 kr Per påbörjad timme",
+    "5,00 kr Per påbörjad timme",
+    "5,00 kr Per påbörjad 30 minuter",
+    "12,00 kr Per påbörjad timme",
+    "10,00 kr Per påbörjad timme",
+    "35,00 kr Per påbörjad timme",
+    "25,00 kr per påbörjad timme",
+    "12,00 kr",
+    "625,00 kr"
+  ],
+  "https://www.akademiska.se/besoka-sjukhuset/hitta-till-sjukhuset/parkering/": [
+    "Parkeringen utanför akutmottagningen vid ingång 60–62 kostar 31 kronor i timmen alla dagar klockan 00–24. Maxtaxa 225 kronor för 24 timmar.",
+    "20 kronor per timme klockan 6–18.",
+    "10 kronor per timme klockan 18–24.",
+    "0 kronor per timme klockan 00–6.",
+    "Maxtaxa 80 kronor för 24 timmar.",
+    "För inneliggande patienter finns möjlighet att köpa 1-dygnskort för 80 kronor eller 7-dygnskorten för 560 kronor (80 kronor per dygn gånger sju dagar)."
+  ],
+  "https://www.uu.se/campus/biomedicinskt-centrum/besok-oss/parkering": [
+    "06:oo-18:00 20 kr/timme alla dagar",
+    "18:00-06:00 10 kr/timme alla dagar",
+    "15-timmarsbiljett 80kr alla dagar (från valfri starttid)"
+  ],
+  "https://www.granbystaden.se/besoksinfo/hitta--parkera/": [
+    "Efter den fria parkeringstiden kostar det 10 kr per påbörjad halvtimme, med en maxtaxa på 350 kr per dygn."
+  ]
+}
