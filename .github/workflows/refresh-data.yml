@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  issues: write # to report changed car park prices
 
 # A delayed run waits for the previous one instead of both pushing at once
 concurrency: refresh-data
@@ -30,7 +31,19 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/kommun.js data/osm.js data/addresses.js data/clinics.js data/places.js data/refreshed.json
+          for f in kommun.js osm.js addresses.js clinics.js places.js refreshed.json price_pages.json; do
+            [ -f "data/$f" ] && git add "data/$f"
+          done
           git diff --cached --quiet || git commit -m "Refresh kommun parking data"
           git pull --rebase
           git push
+      # build_data.py writes price_changes.md when a private car park's price page changed. An issue
+      # gets you an email (unlike a warning in a green run); close it once carparks.js is updated.
+      - name: Open an issue if car park prices changed
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f data/price_changes.md ]; then
+            gh issue create --title "Car park prices changed ($(date -u +%F))" --body-file data/price_changes.md
+          fi
