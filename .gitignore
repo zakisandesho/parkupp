@@ -1,0 +1,10 @@
+# Raw downloads; build_data.py fetches them again
+data/*.geojson
+data/*_meta.json
+.DS_Store
+__pycache__/
+data/osm_raw.json
+
+data/clinics_raw.json
+data/places_raw.json
+data/price_changes.md
