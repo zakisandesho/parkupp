@@ -9,7 +9,8 @@ with the total price and which app to pay with.
   (ArcGIS FeatureServer at kartportal.uppsala.se). `data/build_data.py` downloads it and writes
   `data/kommun.js`. A GitHub Action re-runs it every Monday, retrying failed sources hourly up to 3 times.
 - **Private car parks** (Aimo Park, Apcoa, Region Uppsala, Smart Parkering, Gränbystaden) are entered
-  by hand in `data/carparks.js`, each with a source link and a `checked` date.
+  by hand in `data/carparks.js`, each with a source link and a `checked` date. The weekly Action saves the
+  price lines from each source page (`data/price_pages.json`) and opens a GitHub issue when they change.
 - **`tariff.js`** calculates the price for a stay, following Swedish sign rules: plain times are
   weekdays, times in (parentheses) are Saturdays and days before holidays, and Sundays/holidays are free
   unless stated.
