@@ -6,6 +6,7 @@ on:
     # (OpenStreetMap's Overpass servers are often busy). Off the hour, when GitHub's scheduler is less busy.
     - cron: "17 4,5,6 * * 1"
     - cron: "17 7 * * 1" # last try: a source that still fails turns the run red
+    - cron: "45 14 * * 1" # TEMPORARY test, remove after
   workflow_dispatch: {} # also allow running it by hand from the Actions tab
 
 permissions:
