@@ -37,6 +37,10 @@ python3 -m http.server 8765
 
 Opening `index.html` directly as a file won't work: OpenStreetMap blocks map tiles without a web origin.
 
+`sw.js` (the service worker) caches scripts and data so the app opens instantly and works offline. While
+developing, reload with Cmd+Shift+R to skip the cache, and bump `?v=` in `index.html` when you upload a new
+`app.js` or `tariff.js` so everyone gets it straight away.
+
 ## Update data
 
 ```sh

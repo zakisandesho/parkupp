@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "ParkUpp",
   "short_name": "ParkUpp",
   "description": "Hitta närmaste och billigaste parkeringen i Uppsala",
@@ -9,7 +10,31 @@
   "background_color": "#ffffff",
   "theme_color": "#1f6feb",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Parkering nära mig",
+      "short_name": "Nära mig",
+      "url": "./?loc=1",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

@@ -37,6 +37,12 @@
     .map-tip.show { opacity: 1; }
     .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
     .brand img { width: 26px; height: 26px; border-radius: 7px; }
+    .install-btn { margin-left: auto; min-height: 0; font-size: 13px; font-weight: 600; padding: 6px 12px; border: 0; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); }
+    .ios-hint { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; padding: 10px 12px; font-size: 13px;
+      background: var(--accent-soft); border-radius: 10px; }
+    .ios-hint[hidden] { display: none; }
+    .ios-hint button { margin-left: auto; min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--muted); }
     h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
     .lead { color: var(--muted); margin: 0 0 14px; font-size: 14px; }
     .has-dest .lead { display: none; }
@@ -146,8 +152,11 @@
   <div class="app">
     <aside>
       <div class="top">
-      <div class="brand"><img src="icons/icon.svg" alt=""><h1>ParkUpp</h1></div>
+      <div class="brand"><img src="icons/icon.svg" alt=""><h1>ParkUpp</h1>
+        <button type="button" id="installBtn" class="install-btn" hidden>📲 Installera appen</button></div>
       <p class="lead">Hitta närmaste och billigaste parkeringen för ditt besök – med totalpris och vilken app du behöver.</p>
+      <p id="iosHint" class="ios-hint" hidden><span>📲 Installera ParkUpp som app: tryck på <b>Dela</b> och sedan
+        <b>Lägg till på hemskärmen</b>.</span><button type="button" id="iosHintClose" aria-label="Stäng tipset">✕</button></p>
 
       <form id="form">
         <div class="search">
@@ -195,7 +204,8 @@
       <footer>
         Gatuparkering och kommunens parkeringar: <a href="https://www.uppsala.se/gator-trafik-och-resor/parkera-din-cykel-bil-eller-andra-fordon/parkeringskartan/" target="_blank" rel="noopener">Uppsala kommuns parkeringskarta</a>, data hämtad <span id="fetched"></span>.
         Privata parkeringar är inmatade för hand från operatörernas webbplatser. Priserna är uppskattningar – kontrollera alltid skylten på plats.
-        Gångavstånd är fågelvägen × 1,25. Karta © OpenStreetMap-bidragsgivare.
+        Gångavstånd räknas längs gångvägar med OSRM (routing.openstreetmap.de); svarar tjänsten inte används fågelvägen × 1,25.
+        Karta © OpenStreetMap-bidragsgivare.
         <p class="disclaimer"><b>Ansvarsfriskrivning:</b> ParkUpp är ett privat hobbyprojekt och informationen är endast vägledande.
         Priser, tider och regler kan vara felaktiga eller inaktuella. Det är alltid skyltningen på plats som gäller.
         Vi tar inget ansvar för parkeringsavgifter, kontrollavgifter (p-böter), bärgning eller andra kostnader som uppstår när du använder tjänsten.</p>
@@ -206,10 +216,10 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
   <!-- Bump ?v= on every upload so phones never mix an old cached script with a new page -->
-  <script src="tariff.js?v=2026-12-14"></script>
-  <script src="data/kommun.js?v=2026-12-14"></script>
-  <script src="data/carparks.js?v=2026-12-14"></script>
-  <script src="data/osm.js?v=2026-12-14"></script>
-  <script src="app.js?v=2026-12-14"></script>
+  <script src="tariff.js?v=2026-12-15"></script>
+  <script src="data/kommun.js?v=2026-12-15"></script>
+  <script src="data/carparks.js?v=2026-12-15"></script>
+  <script src="data/osm.js?v=2026-12-15"></script>
+  <script src="app.js?v=2026-12-15"></script>
 </body>
 </html>

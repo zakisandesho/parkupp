@@ -679,6 +679,7 @@
   // Shared link: ?lat=..&lon=..&name=..
   function loadFromUrl() {
     const u = new URLSearchParams(location.search);
+    if (u.has("loc")) return $("locBtn").click(); // the "Parkering nära mig" shortcut on the app icon
     const lat = parseFloat(u.get("lat")), lon = parseFloat(u.get("lon"));
     if (!isNaN(lat) && !isNaN(lon)) setDest(lat, lon, u.get("name") || "Delad plats");
   }
@@ -702,5 +703,31 @@
       markers.push(m);
     });
   }
+  // ---------- install as an app ----------
+  // Android/Chrome lets us offer our own install button. iPhone has no install prompt, so explain the Share
+  // menu instead, until it's closed.
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let installPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installPrompt = e;
+    $("installBtn").hidden = false;
+  });
+  $("installBtn").addEventListener("click", async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    $("installBtn").hidden = true;
+  });
+  window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; });
+  const remember = (key, value) => { try { return value ? localStorage.setItem(key, value) : localStorage.getItem(key); } catch { return null; } };
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone && !remember("iosHintClosed")) {
+    $("iosHint").hidden = false;
+    $("iosHintClose").addEventListener("click", () => { $("iosHint").hidden = true; remember("iosHintClosed", "1"); });
+  }
+  // Instant start and offline use (see sw.js)
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
   loadFromUrl();
 })();
