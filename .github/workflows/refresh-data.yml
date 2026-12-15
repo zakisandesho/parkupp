@@ -2,11 +2,10 @@ name: Refresh parking data
 
 on:
   schedule:
-    # 04:17 UTC every Monday, then up to 3 retries an hour apart for sources that failed
+    # 14:17 UTC every Tuesday, then up to 3 retries an hour apart for sources that failed
     # (OpenStreetMap's Overpass servers are often busy). Off the hour, when GitHub's scheduler is less busy.
-    - cron: "17 4,5,6 * * 1"
-    - cron: "17 7 * * 1" # last try: a source that still fails turns the run red
-    # - cron: "*/5 * * * *" # TEMPORARY test
+    - cron: "17 14,15,16 * * 2"
+    - cron: "17 17 * * 2" # last try: a source that still fails turns the run red
   workflow_dispatch: {} # also allow running it by hand from the Actions tab
 
 permissions:
