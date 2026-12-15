@@ -3,6 +3,24 @@
 Find the nearest and cheapest parking in Uppsala for a given destination, date and length of stay,
 with the total price and which app to pay with.
 
+**Open it at <https://zakisandesho.github.io/parkupp/>**. It works in any browser on phone or computer.
+
+## Install it as an app
+
+Installing puts a ParkUpp icon on your home screen. The app then opens full-screen without the browser
+bar, starts instantly and works offline (except for the map and walking routes).
+
+- **Android (Chrome):** open the site and tap **📲 Installera appen** next to the ParkUpp name. If the
+  button doesn't show, use Chrome's ⋮ menu → **Installera app** (or **Lägg till på startskärmen**). Long-press
+  the icon afterwards for the **Nära mig** shortcut, which finds parking near where you are.
+- **iPhone/iPad (Safari):** open the site, tap the **Dela** button (the square with an arrow), then
+  **Lägg till på hemskärmen**.
+- **Computer (Chrome or Edge):** click **📲 Installera appen**, or the install icon at the right end of the
+  address bar.
+
+No button? ParkUpp is probably already installed. On Android, removing the icon from the home screen
+doesn't uninstall it: uninstall it from the app drawer or Settings → Apps → ParkUpp, then reload the site.
+
 ## How it works
 
 - **Kommun street parking and car parks** come from Uppsala kommun's parking map
