@@ -25,7 +25,7 @@ doesn't uninstall it: uninstall it from the app drawer or Settings → Apps → 
 
 - **Kommun street parking and car parks** come from Uppsala kommun's parking map
   (ArcGIS FeatureServer at kartportal.uppsala.se). `data/build_data.py` downloads it and writes
-  `data/kommun.js`. A GitHub Action re-runs it every Tuesday afternoon, retrying failed sources hourly up to 3 times.
+  `data/kommun.js`. A GitHub Action re-runs it early every Monday, retrying failed sources hourly up to 3 times.
 - **Private car parks** (Aimo Park, Apcoa, Region Uppsala, Smart Parkering, Gränbystaden) are entered
   by hand in `data/carparks.js`, each with a source link and a `checked` date. The weekly Action saves the
   price lines from each source page (`data/price_pages.json`) and opens a GitHub issue when they change.
