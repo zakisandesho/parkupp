@@ -56,8 +56,21 @@ python3 -m http.server 8765
 Opening `index.html` directly as a file won't work: OpenStreetMap blocks map tiles without a web origin.
 
 `sw.js` (the service worker) caches scripts and data so the app opens instantly and works offline. While
-developing, reload with Cmd+Shift+R to skip the cache, and bump `?v=` in `index.html` when you upload a new
-`app.js` or `tariff.js` so everyone gets it straight away.
+developing, reload with Cmd+Shift+R to skip the cache.
+
+## Publishing changes
+
+Uploading to `main` on GitHub publishes the site within a minute or two. Phones keep a saved copy of the
+scripts and data. They show that copy first and download the new one in the background, so a change normally
+reaches people on their second visit.
+
+When you upload a changed **`app.js`, `tariff.js` or `data/carparks.js`**, also change the `?v=` date on the
+`<script>` lines near the bottom of `index.html` (e.g. `?v=2026-12-15` → `?v=2026-12-17`) and upload
+`index.html` with it. Phones then fetch the new files straight away, and never mix new code with an old
+saved copy.
+
+No `?v=` change is needed for anything else: `index.html` itself, `sw.js`, the README, the workflow, or the
+weekly data refresh (its new data reaches people on their next visit).
 
 ## Update data
 
